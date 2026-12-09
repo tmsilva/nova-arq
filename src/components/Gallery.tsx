@@ -1,109 +1,151 @@
-import { useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { ChevronLeft, ChevronRight, Grid, Maximize } from 'lucide-react';
+import { ArrowLeft, ArrowRight } from "lucide-react";
+import { useEffect, useState } from "react";
+
+import { Button } from "./ui/button";
+import {
+  Carousel,
+  CarouselApi,
+  CarouselContent,
+  CarouselItem,
+} from "./ui/carousel";
 
 const GALLERY_IMAGES = [
-  { id: 1, url: 'https://images.unsplash.com/photo-1513694203232-719a280e022f?q=80&w=2069&auto=format&fit=crop', caption: 'Interior minimalista, Casa Pedra' },
-  { id: 3, url: 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?q=80&w=2070&auto=format&fit=crop', caption: 'Lobby principal, Galeria Lumina' },
-  { id: 4, url: 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?q=80&w=1935&auto=format&fit=crop', caption: 'Detalhe concreto aparente' },
-  { id: 5, url: 'https://images.unsplash.com/photo-1503387762-592deb58ef4e?q=80&w=1931&auto=format&fit=crop', caption: 'Integração paisagística, Villa Neva' },
+  {
+    id: "1",
+    title: "Casa Pedra",
+    description: "Interior minimalista com iluminação natural abundante.",
+    href: "#",
+    image: "https://images.unsplash.com/photo-1513694203232-719a280e022f?q=80&w=2069&auto=format&fit=crop",
+  },
+  {
+    id: "3",
+    title: "Galeria Lumina",
+    description: "Lobby principal com texturas e materiais contrastantes.",
+    href: "#",
+    image: "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?q=80&w=2070&auto=format&fit=crop",
+  },
+  {
+    id: "4",
+    title: "Estúdio Concreto",
+    description: "Detalhe de concreto aparente e design brutalista.",
+    href: "#",
+    image: "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?q=80&w=1935&auto=format&fit=crop",
+  },
+  {
+    id: "5",
+    title: "Villa Neva",
+    description: "Integração paisagística fluida entre interior e exterior.",
+    href: "#",
+    image: "https://images.unsplash.com/photo-1503387762-592deb58ef4e?q=80&w=1931&auto=format&fit=crop",
+  },
 ];
 
 export function Gallery() {
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [viewMode, setViewMode] = useState<'carousel' | 'grid'>('carousel');
+  const [carouselApi, setCarouselApi] = useState<CarouselApi>();
+  const [canScrollPrev, setCanScrollPrev] = useState(false);
+  const [canScrollNext, setCanScrollNext] = useState(false);
+  const [currentSlide, setCurrentSlide] = useState(0);
 
-  const nextSlide = () => {
-    setCurrentIndex((prev) => (prev + 1) % GALLERY_IMAGES.length);
-  };
-
-  const prevSlide = () => {
-    setCurrentIndex((prev) => (prev - 1 + GALLERY_IMAGES.length) % GALLERY_IMAGES.length);
-  };
+  useEffect(() => {
+    if (!carouselApi) {
+      return;
+    }
+    const updateSelection = () => {
+      setCanScrollPrev(carouselApi.canScrollPrev());
+      setCanScrollNext(carouselApi.canScrollNext());
+      setCurrentSlide(carouselApi.selectedScrollSnap());
+    };
+    updateSelection();
+    carouselApi.on("select", updateSelection);
+    carouselApi.on("reInit", updateSelection);
+    return () => {
+      carouselApi.off("select", updateSelection);
+      carouselApi.off("reInit", updateSelection);
+    };
+  }, [carouselApi]);
 
   return (
-    <section id="galeria" className="py-24 bg-brand-dark text-white overflow-hidden">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-16 mb-12 flex justify-between items-end">
-        <div>
-          <p className="text-[10px] uppercase tracking-[0.3em] font-bold text-white/50 mb-4">Arquivo</p>
-          <h2 className="text-4xl md:text-5xl font-serif mb-4">Galeria de Obras</h2>
-        </div>
-        <button 
-          onClick={() => setViewMode(viewMode === 'carousel' ? 'grid' : 'carousel')}
-          className="p-2 text-white/70 hover:text-white transition-colors flex items-center gap-2 text-sm uppercase tracking-widest"
-        >
-          {viewMode === 'carousel' ? <><Grid className="w-5 h-5"/> Grid</> : <><Maximize className="w-5 h-5"/> Carrossel</>}
-        </button>
-      </div>
-
+    <section id="galeria" className="py-24 md:py-32 bg-brand-dark text-white overflow-hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-16">
-        <AnimatePresence mode="wait">
-          {viewMode === 'carousel' ? (
-            <motion.div 
-              key="carousel"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="relative h-[60vh] md:h-[80vh] w-full"
+        <div className="mb-8 flex items-end justify-between gap-4 md:mb-14 lg:mb-16">
+          <div className="flex flex-col gap-4">
+            <p className="text-[10px] uppercase tracking-[0.3em] font-bold text-white/50">
+              Arquivo
+            </p>
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-serif">
+              Galeria de Obras
+            </h2>
+          </div>
+          <div className="flex shrink-0 gap-2">
+            <Button
+              size="icon"
+              variant="outline"
+              aria-label="Obra anterior"
+              onClick={() => {
+                carouselApi?.scrollPrev();
+              }}
+              disabled={!canScrollPrev}
+              className="disabled:pointer-events-auto border-white/20 text-white hover:bg-white/10 hover:text-white disabled:opacity-30 rounded-full touch-manipulation"
             >
-              <img 
-                src={GALLERY_IMAGES[currentIndex].url} 
-                alt={GALLERY_IMAGES[currentIndex].caption}
-                className="w-full h-full object-cover transition-opacity duration-500 grayscale brightness-90 hover:grayscale-0 hover:brightness-100"
-              />
-              
-              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
-              
-              <div className="absolute bottom-8 left-8 right-8 flex justify-between items-end">
-                <p className="text-lg md:text-xl font-light">{GALLERY_IMAGES[currentIndex].caption}</p>
-                <div className="flex gap-2">
-                  {GALLERY_IMAGES.map((_, idx) => (
-                    <button
-                      key={idx}
-                      onClick={() => setCurrentIndex(idx)}
-                      className={`h-1 transition-all duration-300 ${idx === currentIndex ? 'w-8 bg-brand-accent' : 'w-4 bg-white/30 hover:bg-white/50'}`}
-                      aria-label={`Go to slide ${idx + 1}`}
+              <ArrowLeft className="w-5 h-5" />
+            </Button>
+            <Button
+              size="icon"
+              variant="outline"
+              aria-label="Próxima obra"
+              onClick={() => {
+                carouselApi?.scrollNext();
+              }}
+              disabled={!canScrollNext}
+              className="disabled:pointer-events-auto border-white/20 text-white hover:bg-white/10 hover:text-white disabled:opacity-30 rounded-full touch-manipulation"
+            >
+              <ArrowRight className="w-5 h-5" />
+            </Button>
+          </div>
+        </div>
+      </div>
+      <div className="w-full">
+        <Carousel
+          setApi={setCarouselApi}
+          opts={{
+            align: "start",
+            breakpoints: {
+              "(max-width: 768px)": {
+                dragFree: true,
+              },
+            },
+          }}
+        >
+          <CarouselContent className="ml-0 pl-4 sm:pl-6 lg:pl-16 xl:pl-[calc((100vw-80rem)/2+4rem)]">
+            {GALLERY_IMAGES.map((item, index) => (
+              <CarouselItem
+                key={item.id}
+                className="basis-[90%] sm:basis-[80%] md:basis-[75%] lg:basis-[65%] pl-[20px] max-w-[900px]"
+              >
+                <div 
+                  onClick={() => carouselApi?.scrollTo(index)}
+                  className="group flex flex-col md:flex-row h-full min-h-[24rem] md:min-h-[28rem] bg-black/20 border border-white/5 overflow-hidden cursor-pointer"
+                >
+                  <div className="relative w-full md:w-1/2 min-h-[16rem] md:min-h-full overflow-hidden bg-brand-gray">
+                    <img
+                      src={item.image}
+                      alt={item.title}
+                      className="absolute inset-0 h-full w-full object-cover object-center transition-all duration-700 group-hover:scale-105 grayscale brightness-90 group-hover:grayscale-0 group-hover:brightness-100"
                     />
-                  ))}
-                </div>
-              </div>
-
-              <button 
-                onClick={prevSlide}
-                className="absolute top-1/2 -translate-y-1/2 left-4 md:left-8 w-12 h-12 flex items-center justify-center bg-black/20 backdrop-blur-sm border border-white/20 text-white hover:bg-brand-accent hover:border-brand-accent transition-all duration-300"
-              >
-                <ChevronLeft />
-              </button>
-              <button 
-                onClick={nextSlide}
-                className="absolute top-1/2 -translate-y-1/2 right-4 md:right-8 w-12 h-12 flex items-center justify-center bg-black/20 backdrop-blur-sm border border-white/20 text-white hover:bg-brand-accent hover:border-brand-accent transition-all duration-300"
-              >
-                <ChevronRight />
-              </button>
-            </motion.div>
-          ) : (
-            <motion.div 
-              key="grid"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              className="columns-1 sm:columns-2 lg:columns-3 gap-6 space-y-6"
-            >
-              {GALLERY_IMAGES.map((img, idx) => (
-                <div key={img.id} className="relative group break-inside-avoid overflow-hidden">
-                  <img 
-                    src={img.url} 
-                    alt={img.caption}
-                    className="w-full object-cover transform transition-all duration-700 group-hover:scale-105 grayscale brightness-90 group-hover:grayscale-0 group-hover:brightness-100"
-                  />
-                  <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-6">
-                    <p className="text-white font-medium">{img.caption}</p>
+                  </div>
+                  <div className="w-full md:w-1/2 flex flex-col justify-center p-8 md:p-12">
+                    <h3 className="mb-4 text-2xl md:text-3xl font-serif text-white">
+                      {item.title}
+                    </h3>
+                    <p className="text-white/70 font-light leading-relaxed">
+                      {item.description}
+                    </p>
                   </div>
                 </div>
-              ))}
-            </motion.div>
-          )}
-        </AnimatePresence>
+              </CarouselItem>
+            ))}
+          </CarouselContent>
+        </Carousel>
       </div>
     </section>
   );

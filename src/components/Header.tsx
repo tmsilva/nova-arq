@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, type MouseEvent } from 'react';
 import { Menu, X, Building2, Image, Info, Users, GitMerge, Mail } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -11,7 +11,9 @@ const NAV_LINKS = [
   { label: 'Contato', href: '#contato', icon: Mail },
 ];
 
-function DesktopNavItem({ link }: { link: typeof NAV_LINKS[0] }) {
+const MOBILE_HEADER_HEIGHT = 72;
+
+function DesktopNavItem({ link }: { link: typeof NAV_LINKS[0]; key?: string }) {
   const [isHovered, setIsHovered] = useState(false);
   const Icon = link.icon;
 
@@ -57,6 +59,28 @@ function DesktopNavItem({ link }: { link: typeof NAV_LINKS[0] }) {
 export function Header() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
+  const handleMobileNavClick = (e: MouseEvent<HTMLAnchorElement>, href: string) => {
+    e.preventDefault();
+    setIsMobileMenuOpen(false);
+
+    if (href === '#') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    const target = document.querySelector(href);
+    if (target) {
+      setTimeout(() => {
+        const elementPosition = target.getBoundingClientRect().top;
+        const offsetPosition = elementPosition + window.scrollY - MOBILE_HEADER_HEIGHT;
+        window.scrollTo({
+          top: Math.max(0, offsetPosition),
+          behavior: 'smooth',
+        });
+      }, 50);
+    }
+  };
+
   return (
     <>
       {/* Desktop Sidebar Nav */}
@@ -76,14 +100,20 @@ export function Header() {
       </nav>
 
       {/* Mobile Top Header */}
-      <header className="md:hidden fixed top-0 left-0 w-full z-50 bg-brand-light/95 backdrop-blur-md border-b border-brand-gray py-4 px-6 flex justify-between items-center">
-        <a href="#" className="font-serif text-2xl font-bold tracking-tighter text-brand-dark">
+      <header className="md:hidden fixed top-0 left-0 w-full h-[72px] z-50 bg-brand-light/95 backdrop-blur-md border-b border-brand-gray px-6 flex justify-between items-center">
+        <a
+          href="#"
+          onClick={(e) => handleMobileNavClick(e, '#')}
+          className="font-serif text-2xl font-bold tracking-tighter text-brand-dark"
+        >
           N.
         </a>
         <button
-          className="p-2 text-brand-dark"
-          onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+          type="button"
+          className="p-2 -mr-2 text-brand-dark touch-manipulation"
+          onClick={() => setIsMobileMenuOpen((prev) => !prev)}
           aria-label="Toggle menu"
+          aria-expanded={isMobileMenuOpen}
         >
           {isMobileMenuOpen ? <X /> : <Menu />}
         </button>
@@ -93,18 +123,30 @@ export function Header() {
       <AnimatePresence>
         {isMobileMenuOpen && (
           <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            className="md:hidden fixed top-[65px] left-0 w-full bg-brand-light border-b border-brand-gray z-40 overflow-hidden shadow-xl"
+            key="mobile-menu-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setIsMobileMenuOpen(false)}
+            className="md:hidden fixed inset-0 top-[72px] bg-black/20 backdrop-blur-[1px] z-40"
+          />
+        )}
+        {isMobileMenuOpen && (
+          <motion.div
+            key="mobile-menu-panel"
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.2 }}
+            className="md:hidden fixed top-[72px] left-0 w-full bg-brand-light border-b border-brand-gray z-50 shadow-xl"
           >
-            <nav className="flex flex-col py-6 px-6 space-y-6 text-center">
+            <nav className="flex flex-col py-4 px-6 divide-y divide-brand-gray/40 text-center">
               {NAV_LINKS.map((link) => (
                 <a
                   key={link.href}
                   href={link.href}
-                  onClick={() => setIsMobileMenuOpen(false)}
-                  className="text-brand-dark text-xs uppercase font-bold tracking-[0.3em] hover:text-brand-accent transition-colors"
+                  onClick={(e) => handleMobileNavClick(e, link.href)}
+                  className="py-3.5 block w-full text-brand-dark text-xs uppercase font-bold tracking-[0.3em] hover:text-brand-accent active:text-brand-accent transition-colors touch-manipulation"
                 >
                   {link.label}
                 </a>

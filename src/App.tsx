@@ -15,7 +15,7 @@ import { Chatbot } from './components/Chatbot';
 
 export default function App() {
   return (
-    <div className="min-h-screen bg-brand-light font-sans text-brand-dark flex flex-col md:flex-row overflow-x-hidden">
+    <div className="min-h-screen bg-brand-light font-sans text-brand-dark flex flex-col md:flex-row overflow-x-clip">
       <Header />
       <div className="flex flex-col relative w-full md:w-[calc(100%-80px)] md:ml-[80px]">
         <header className="hidden md:flex px-8 lg:px-16 py-10 justify-end items-center w-full max-w-7xl mx-auto">
